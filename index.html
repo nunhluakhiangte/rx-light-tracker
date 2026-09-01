@@ -573,7 +573,7 @@ async function localFolderPermission(handle,write=false){if(!handle)return false
 async function writeDailyLocalFile(dateStr){if(!localFolderHandle||!window.showDirectoryPicker)return false;if(!await localFolderPermission(localFolderHandle,true))return false;const data=await localFolderHandle.getDirectoryHandle('DATA',{create:true});const month=await data.getDirectoryHandle(monthFolderName(dateStr),{create:true});const file=await month.getFileHandle(dailyFileName(dateStr),{create:true});const writable=await file.createWritable();await writable.write(dailyFileText(dateStr));await writable.close();return true}
 async function chooseLocalDataFolder(){if(!window.showDirectoryPicker){alert('This browser does not support direct folder saving. Use Chrome or Edge on the local preview.');return}try{localFolderHandle=await window.showDirectoryPicker({mode:'readwrite'});await storeLocalFolderHandle(localFolderHandle);await writeDailyLocalFile(selectedDate);$('#local-folder-button').textContent='Data folder set';setDriveStatus('✓ Daily file saved locally')}catch(e){if(e.name!=='AbortError')setDriveStatus('Local file save failed')}}
 async function initLocalDataFolder(){localFolderHandle=await loadLocalFolderHandle();if(localFolderHandle&&await localFolderPermission(localFolderHandle,false))$('#local-folder-button').textContent='Data folder set'}
-function scheduleDailyFileSync(dateStr){clearTimeout(localFileSaveTimer);localFileSaveTimer=setTimeout(async()=>{try{if(localFolderHandle&&await writeDailyLocalFile(dateStr))setDriveStatus('✓ Daily file saved locally');if(driveConnected)await uploadDailyFileToDrive(dateStr)}catch(e){setDriveStatus('⚠ Daily file save failed')}},1200)}
+function scheduleDailyFileSync(dateStr){clearTimeout(localFileSaveTimer);localFileSaveTimer=setTimeout(async()=>{try{if(localFolderHandle&&await writeDailyLocalFile(dateStr))setDriveStatus('✓ Daily file saved locally')}catch(e){setDriveStatus('⚠ Daily file save failed')}},1200)}
 function exportData(){const blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='split-data.json';a.click();URL.revokeObjectURL(a.href)}
 const DRIVE_TOKEN_KEY='rx-drive-token';
 function saveDriveToken(token,expiresInSec){try{localStorage.setItem(DRIVE_TOKEN_KEY,JSON.stringify({token,expiresAt:Date.now()+((expiresInSec||3300)*1000)}))}catch(e){}}
@@ -598,7 +598,7 @@ async function refreshFromDrive(){
     }
   }catch(err){setDriveStatus('Refresh failed — check connection')}
 }
-function updateDriveButton(){const btn=$('#drive-button');if(!btn)return;btn.textContent=driveConnected?'Drive: Connected':'Connect Drive'}
+function updateDriveButton(){const btn=$('#drive-button');if(!btn)return;const label=btn.querySelector('span');if(label)label.textContent='Sync to Drive';btn.setAttribute('aria-label','Sync data to Google Drive')}
 const DRIVE_EVER_CONNECTED_KEY='rx-drive-ever-connected';
 let driveRefreshTimer=null;
 function scheduleDriveRefresh(expiresInSec){
@@ -615,15 +615,7 @@ function initDrive(){
   if(cached&&cached.token&&cached.expiresAt>Date.now()+30000){
     driveToken=cached.token;driveConnected=true;updateDriveButton();
     scheduleDriveRefresh(Math.floor((cached.expiresAt-Date.now())/1000));
-    driveSyncOnConnect();
-  }else{
-    // No live cached token, but if this browser has connected before, try one silent
-    // (no-popup) renewal before falling back to requiring a manual "Connect Drive" click.
-    // This is what keeps a reload from demanding a fresh click every time the ~1hr Google
-    // token expires — it can't be avoided entirely without a backend (see connectDrive note).
-    try{
-      if(localStorage.getItem(DRIVE_EVER_CONNECTED_KEY))driveTokenClient.requestAccessToken({prompt:''});
-    }catch(e){}
+    // Use the cached token only when the user clicks Sync to Drive; do not sync on reload.
   }
 }
 function connectDrive(){
@@ -707,11 +699,7 @@ async function pushToDrive(){
     setDriveStatus('✓ Synced to Drive');
   }catch(err){setDriveStatus('Drive sync failed — saved locally only')}
 }
-function scheduleDrivePush(){
-  if(!driveConnected)return;
-  clearTimeout(drivePushTimer);
-  drivePushTimer=setTimeout(pushToDrive,1500);
-}
+function scheduleDrivePush(){return}
 $('#prev-day').addEventListener('click',()=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()-1);selectedDate=d.toISOString().slice(0,10);wakeBedOverwriteMode=false;persist()});$('#next-day').addEventListener('click',()=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+1);selectedDate=d.toISOString().slice(0,10);wakeBedOverwriteMode=false;persist()});$('#today-button').addEventListener('click',()=>{selectedDate=todayISO();wakeBedOverwriteMode=false;persist()});document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{activeView=b.dataset.view;render()}));
 $('#cal-prev').addEventListener('click',()=>shiftCalendarMonth(-1));$('#cal-next').addEventListener('click',()=>shiftCalendarMonth(1));
 (function calendarSwipe(){const section=$('#calendar-view');let startX=null,startY=null;section.addEventListener('touchstart',ev=>{const t=ev.changedTouches[0];startX=t.clientX;startY=t.clientY},{passive:true});section.addEventListener('touchend',ev=>{if(startX===null)return;const t=ev.changedTouches[0];const dx=t.clientX-startX,dy=t.clientY-startY;startX=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)shiftCalendarMonth(dx<0?1:-1)},{passive:true})})();
