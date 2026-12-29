@@ -1,7 +1,7 @@
 // Serves the app from the phone, so it opens with no signal.
 // Change VERSION whenever a file in this folder changes, so phones pick up the update.
 const PREFIX = 'badminton-score-';
-const VERSION = PREFIX + '3';
+const VERSION = PREFIX + '4';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

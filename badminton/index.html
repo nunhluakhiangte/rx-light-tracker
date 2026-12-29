@@ -65,6 +65,8 @@ dialog{width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 32px - var(-
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 6px;font-size:28px;line-height:1.15;overflow-wrap:anywhere}
 dialog p{margin:0 0 20px;font-size:20px;color:#444;font-variant-numeric:tabular-nums}
+#watch{margin:0 0 14px;font-size:76px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+#watch[hidden]{display:none}
 dialog>button{display:block;width:100%;height:54px;margin-top:10px;border-radius:14px;background:#e8eaee}
 dialog>button.main{background:#111;color:#fff}
 dialog :focus-visible{outline:3px solid #1549c4;outline-offset:2px}
@@ -84,6 +86,10 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
   .b .down{right:calc(12px + var(--r))}
   .bar{grid-area:2/1/3/3;padding:8px calc(16px + var(--r)) calc(8px + var(--b)) calc(16px + var(--l))}
   .bar button{height:44px}
+  #over{padding:18px 24px}
+  #over p{margin-bottom:6px}
+  #watch{font-size:60px;margin-bottom:6px}
+  #over>button{height:48px;margin-top:8px}
 }
 </style>
 </head>
@@ -117,6 +123,7 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
 <dialog id="over" aria-labelledby="overTitle">
   <h2 id="overTitle"></h2>
   <p id="overScore"></p>
+  <div id="watch" role="timer" aria-label="Break time so far"></div>
   <button class="main" id="next"></button>
   <button id="overUndo">Undo</button>
 </dialog>
@@ -146,8 +153,10 @@ const COLORS={Blue:['#1549c4','#fff'],Red:['#c4253a','#fff'],Green:['#0f7a43','#
   Orange:['#f58220','#111'],Purple:['#7435b8','#fff'],Pink:['#f58ab8','#111'],White:['#f4f5f7','#111']};
 const $=id=>document.getElementById(id);
 
-// score: current set. sets: finished sets as [a,b]. past: earlier {score,sets}, for undo.
-let s={names:[...DEFAULT_NAMES],colors:['Blue','Red'],score:[0,0],sets:[],target:21,bestOf:3,past:[]};
+const HALF={11:6,15:8,21:11};           // the interval comes when the leader gets here
+// rest: the running break, {at: when it began, interval: true in mid-set, false between sets}, or null.
+// score: current set. sets: finished sets as [a,b]. past: earlier {score,sets,rest}, for undo.
+let s={names:[...DEFAULT_NAMES],colors:['Blue','Red'],score:[0,0],sets:[],target:21,bestOf:3,rest:null,past:[]};
 try{s={...s,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
@@ -159,14 +168,14 @@ function setWinner([a,b]){
   return a>b?0:1;
 }
 function change(next){
-  s.past.push({score:s.score,sets:s.sets});
+  s.past.push({score:s.score,sets:s.sets,rest:s.rest});
   s.past=s.past.slice(-300);
   Object.assign(s,next);
   render();
 }
 function undo(){
   const p=s.past.pop();
-  if(p)Object.assign(s,p);
+  if(p)Object.assign(s,{rest:null},p);
   render();
 }
 function status(){
@@ -192,6 +201,8 @@ function pickColor(i){
 }
 function render(){
   const{winner,won,matchOver}=status();
+  if(winner>=0)s.rest??={at:Date.now(),interval:false};
+  else if(!s.rest?.interval)s.rest=null;
   for(const i of [0,1]){
     paint($('tap'+i).parentElement,s.colors[i]);
     $('color'+i).setAttribute('aria-label',`Change color for ${name(i)}`);
@@ -206,21 +217,35 @@ function render(){
   $('undo').disabled=!s.past.length;
   for(const k of ['target','bestOf'])
     for(const b of $(k).querySelectorAll('button'))b.setAttribute('aria-pressed',+b.value===s[k]);
-  if(winner>=0&&!$('settings').open){
-    $('overTitle').textContent=`${name(winner)} wins ${matchOver?'the match':'set '+(s.sets.length+1)}`;
+  if(s.rest&&!$('settings').open){
+    const setNo=s.sets.length+1;
+    $('overTitle').textContent=winner<0?'Interval':`${name(winner)} wins ${matchOver?'the match':'set '+setNo}`;
     $('overScore').textContent=(matchOver?[...s.sets,s.score]:[s.score]).map(x=>x.join('–')).join(',  ');
-    $('next').textContent=matchOver?'New match':'Next set';
-    if(!$('over').open)$('over').showModal();
+    $('next').textContent=winner<0?'Resume':matchOver?'New match':'Start set '+(setNo+1);
+    $('watch').hidden=matchOver;
+    tick();
+    if(!$('over').open){$('over').showModal();openedAt=performance.now()}
   }else if($('over').open)$('over').close();
   save();
 }
-const newMatch=()=>change({score:[0,0],sets:[]});
+const newMatch=()=>change({score:[0,0],sets:[],rest:null});
+
+// The stopwatch counts from the saved start time, so it stays right if the phone locks or the app closes.
+let openedAt=0;
+function tick(){
+  if(!s.rest)return;
+  const sec=Math.max(0,Math.floor((Date.now()-s.rest.at)/1000));
+  $('watch').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+}
+setInterval(tick,200);
 
 for(const i of [0,1]){
   const add=n=>{
     if(setWinner(s.score)>=0||s.score[i]+n<0)return;
     const score=[...s.score];score[i]+=n;
-    change({score});
+    const half=HALF[s.target];
+    const interval=n>0&&score[i]===half&&score[1-i]<half;
+    change({score,rest:interval?{at:Date.now(),interval:true}:null});
   };
   $('tap'+i).onclick=()=>add(1);
   $('down'+i).onclick=()=>add(-1);
@@ -253,9 +278,17 @@ for(const c in COLORS){
   $('swatches').append(b);
 }
 $('colorsCancel').onclick=()=>$('colors').close();
-$('undo').onclick=$('overUndo').onclick=undo;
+$('undo').onclick=undo;
+// A quick double tap on the score must not also press a button in the box that just appeared.
+const ready=f=>()=>{if(performance.now()-openedAt>400)f()};
+$('overUndo').onclick=ready(undo);
 $('over').oncancel=e=>e.preventDefault();
-$('next').onclick=()=>status().matchOver?newMatch():change({score:[0,0],sets:[...s.sets,s.score]});
+$('next').onclick=ready(()=>{
+  const{winner,matchOver}=status();
+  if(winner<0){s.rest=null;render()}
+  else if(matchOver)newMatch();
+  else change({score:[0,0],sets:[...s.sets,s.score],rest:null});
+});
 $('menu').onclick=()=>$('settings').showModal();
 $('done').onclick=()=>$('settings').close();
 $('newMatch').onclick=()=>{newMatch();$('settings').close()};
