@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Badminton score</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Badminton">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--blue:#1549c4;--red:#c4253a;--bar:#0f1720;
+  --t:env(safe-area-inset-top);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bar);color:#fff;font:600 17px/1.3 ui-rounded,-apple-system,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+
+main{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+.side{position:relative;display:flex;flex-direction:column;padding:12px 16px;container-type:size}
+.side.a{background:var(--blue);padding-top:calc(12px + var(--t))}
+.side.b{background:var(--red);padding-bottom:calc(12px + var(--b))}
+.top{position:relative;z-index:1;display:flex;gap:12px;align-items:center;pointer-events:none}
+.top input{pointer-events:auto;flex:1;height:48px;padding:0 14px;border:0;border-radius:12px;background:#0003;
+  font-size:22px;font-weight:700;text-overflow:ellipsis;-webkit-user-select:text;user-select:text}
+.top input:focus{background:#fff;color:#111;outline:0}
+.sets{flex:none;height:48px;padding:0 16px;border-radius:12px;background:#0003;display:flex;align-items:center;gap:8px}
+.sets b{font-size:26px;font-variant-numeric:tabular-nums}
+/* The whole colored half is the button, so it can be hit without looking. */
+.tap{position:absolute;inset:0;width:100%;background:none;display:grid;place-items:center;padding:60px 0 0}
+.a .tap{padding-top:calc(60px + var(--t))}
+.b .tap{padding-bottom:var(--b)}
+.tap:active{background:#ffffff1f}
+.num{font-size:min(62cqh,58cqw);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 16px}
+.bar button{height:48px;padding:0 18px;border-radius:12px;background:#ffffff1f}
+.bar button:disabled{opacity:.35}
+#undo{justify-self:start}#menu{justify-self:end}
+
+dialog{width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 32px - var(--t) - var(--b));overflow:auto;border:0;border-radius:24px;padding:24px;background:#fff;color:#111;text-align:center}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+dialog p{margin:0 0 20px;font-size:20px;color:#444;font-variant-numeric:tabular-nums}
+dialog>button{display:block;width:100%;height:54px;margin-top:10px;border-radius:14px;background:#e8eaee}
+dialog>button.main{background:#111;color:#fff}
+dialog :focus-visible{outline:3px solid #1549c4;outline-offset:2px}
+fieldset{border:0;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+legend{padding:0;margin-bottom:8px;text-align:left}
+fieldset button{height:50px;border-radius:12px;background:#e8eaee;font-size:20px}
+fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
+
+@media(orientation:landscape){
+  main{grid-template:minmax(0,1fr) auto/1fr 1fr}
+  .side.a{grid-area:1/1;padding:calc(12px + var(--t)) 16px 12px calc(16px + var(--l))}
+  .side.b{grid-area:1/2;padding:calc(12px + var(--t)) calc(16px + var(--r)) 12px 16px}
+  .side .tap{padding:calc(60px + var(--t)) 0 0}
+  .bar{grid-area:2/1/3/3;padding:8px calc(16px + var(--r)) calc(8px + var(--b)) calc(16px + var(--l))}
+  .bar button{height:44px}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="side a">
+    <div class="top">
+      <input id="name0" aria-label="Name of player 1" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done">
+      <div class="sets">Sets <b id="sets0">0</b></div>
+    </div>
+    <button class="tap" id="tap0"><span class="num" id="num0">0</span></button>
+  </section>
+  <div class="bar">
+    <button id="undo">Undo</button>
+    <span id="setNo">Set 1 of 3</span>
+    <button id="menu">Menu</button>
+  </div>
+  <section class="side b">
+    <div class="top">
+      <input id="name1" aria-label="Name of player 2" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done">
+      <div class="sets">Sets <b id="sets1">0</b></div>
+    </div>
+    <button class="tap" id="tap1"><span class="num" id="num1">0</span></button>
+  </section>
+</main>
+
+<dialog id="over" aria-labelledby="overTitle">
+  <h2 id="overTitle"></h2>
+  <p id="overScore"></p>
+  <button class="main" id="next"></button>
+  <button id="overUndo">Undo last point</button>
+</dialog>
+
+<dialog id="settings" aria-label="Menu">
+  <fieldset id="target"><legend>Points to win a set</legend>
+    <button value="11">11</button><button value="15">15</button><button value="21">21</button></fieldset>
+  <fieldset id="bestOf"><legend>Best of how many sets</legend>
+    <button value="1">1</button><button value="3">3</button><button value="5">5</button></fieldset>
+  <button id="newMatch">Start new match</button>
+  <button class="main" id="done">Done</button>
+</dialog>
+
+<script>
+{
+const KEY='badminton-score-v1';
+const CAP={11:15,15:21,21:30};           // at the cap, a one-point lead is enough
+const DEFAULT_NAMES=['Player 1','Player 2'];
+const $=id=>document.getElementById(id);
+
+// score: current set. sets: finished sets as [a,b]. past: earlier {score,sets}, for undo.
+let s={names:[...DEFAULT_NAMES],score:[0,0],sets:[],target:21,bestOf:3,past:[]};
+try{s={...s,...JSON.parse(localStorage.getItem(KEY))}}catch{}
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const name=i=>s.names[i].trim()||DEFAULT_NAMES[i];
+
+function setWinner([a,b]){
+  const hi=Math.max(a,b),lead=Math.abs(a-b);
+  if(hi<s.target||(lead<2&&hi<CAP[s.target])||!lead)return -1;
+  return a>b?0:1;
+}
+function change(next){
+  s.past.push({score:s.score,sets:s.sets});
+  s.past=s.past.slice(-300);
+  Object.assign(s,next);
+  render();
+}
+function undo(){
+  const p=s.past.pop();
+  if(p)Object.assign(s,p);
+  render();
+}
+function status(){
+  const winner=setWinner(s.score);
+  const won=[0,0];
+  for(const [a,b] of s.sets)won[a>b?0:1]++;
+  if(winner>=0)won[winner]++;
+  return{winner,won,matchOver:winner>=0&&won[winner]>s.bestOf/2};
+}
+function render(){
+  const{winner,won,matchOver}=status();
+  for(const i of [0,1]){
+    $('num'+i).textContent=s.score[i];
+    $('sets'+i).textContent=won[i];
+    if(document.activeElement!==$('name'+i))$('name'+i).value=s.names[i];
+    $('tap'+i).setAttribute('aria-label',`${name(i)}: ${s.score[i]}. Tap to add a point`);
+  }
+  $('setNo').textContent=`Set ${s.sets.length+1} of ${s.bestOf}`;
+  $('undo').disabled=!s.past.length;
+  for(const k of ['target','bestOf'])
+    for(const b of $(k).querySelectorAll('button'))b.setAttribute('aria-pressed',+b.value===s[k]);
+  if(winner>=0&&!$('settings').open){
+    $('overTitle').textContent=`${name(winner)} wins ${matchOver?'the match':'set '+(s.sets.length+1)}`;
+    $('overScore').textContent=(matchOver?[...s.sets,s.score]:[s.score]).map(x=>x.join('–')).join(',  ');
+    $('next').textContent=matchOver?'New match':'Next set';
+    if(!$('over').open)$('over').showModal();
+  }else if($('over').open)$('over').close();
+  save();
+}
+const newMatch=()=>change({score:[0,0],sets:[]});
+
+for(const i of [0,1]){
+  $('tap'+i).onclick=()=>{
+    if(setWinner(s.score)>=0)return;
+    const score=[...s.score];score[i]++;
+    change({score});
+  };
+  const f=$('name'+i);
+  f.onfocus=()=>f.select();
+  f.oninput=()=>{s.names[i]=f.value;save()};
+  f.onblur=()=>{s.names[i]=name(i);render();scrollTo(0,0)};
+  f.onkeydown=e=>{if(e.key==='Enter')f.blur()};
+}
+// While a name is being edited, a tap elsewhere only closes the keyboard; it never scores.
+let swallow=false;
+addEventListener('pointerdown',e=>{
+  const f=document.activeElement;
+  swallow=f.tagName==='INPUT'&&e.target.tagName!=='INPUT';
+  if(swallow)f.blur();
+},true);
+addEventListener('click',e=>{if(swallow&&e.detail){swallow=false;e.stopPropagation();e.preventDefault()}},true);
+
+$('undo').onclick=$('overUndo').onclick=undo;
+$('over').oncancel=e=>e.preventDefault();
+$('next').onclick=()=>status().matchOver?newMatch():change({score:[0,0],sets:[...s.sets,s.score]});
+$('menu').onclick=()=>$('settings').showModal();
+$('done').onclick=()=>$('settings').close();
+$('newMatch').onclick=()=>{newMatch();$('settings').close()};
+$('settings').onclose=render;
+for(const k of ['target','bestOf'])$(k).onclick=e=>{if(e.target.value){s[k]=+e.target.value;render()}};
+
+render();
+
+// Keep the screen on during a match, where the phone allows it.
+let lock=null;
+const awake=async()=>{
+  if(document.visibilityState!=='visible'||(lock&&!lock.released))return;
+  try{lock=await navigator.wakeLock.request('screen')}catch{}
+};
+document.addEventListener('visibilitychange',awake);
+addEventListener('click',awake);
+awake();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
