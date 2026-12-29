@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:dark;--blue:#1549c4;--red:#c4253a;--bar:#0f1720;
+:root{color-scheme:dark;--bar:#0f1720;
   --t:env(safe-area-inset-top);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -24,14 +24,17 @@ button{border:0;cursor:pointer}
 :focus-visible{outline:3px solid #fff;outline-offset:-3px}
 
 main{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
-.side{position:relative;display:flex;flex-direction:column;padding:12px 16px;container-type:size}
-.side.a{background:var(--blue);padding-top:calc(12px + var(--t))}
-.side.b{background:var(--red);padding-bottom:calc(12px + var(--b))}
-.top{position:relative;z-index:1;display:flex;gap:12px;align-items:center;pointer-events:none}
+.side{position:relative;background:var(--c);color:var(--ink);display:flex;flex-direction:column;padding:12px 16px;container-type:size}
+.side.a{padding-top:calc(12px + var(--t))}
+.side.b{padding-bottom:calc(12px + var(--b))}
+.top{position:relative;z-index:1;display:flex;gap:8px;align-items:center;pointer-events:none}
 .top input{pointer-events:auto;flex:1;height:48px;padding:0 14px;border:0;border-radius:12px;background:#0003;
   font-size:22px;font-weight:700;text-overflow:ellipsis;-webkit-user-select:text;user-select:text}
 .top input:focus{background:#fff;color:#111;outline:0}
-.sets{flex:none;height:48px;padding:0 16px;border-radius:12px;background:#0003;display:flex;align-items:center;gap:8px}
+.color{pointer-events:auto;flex:none;width:48px;height:48px;padding:0;border-radius:12px;background:#0003;display:grid;place-items:center}
+.color::before{content:"";width:26px;height:26px;border-radius:50%;border:3px solid #fff;
+  background:conic-gradient(#e5484d,#f5a524,#f7e017,#30a46c,#1f8fff,#8e4ec6,#e5484d)}
+.sets{flex:none;height:48px;padding:0 14px;border-radius:12px;background:#0003;display:flex;align-items:center;gap:8px}
 .sets b{font-size:26px;font-variant-numeric:tabular-nums}
 /* The whole colored half is the button, so it can be hit without looking. */
 .tap{position:absolute;inset:0;width:100%;background:none;display:grid;place-items:center;padding:60px 0 0}
@@ -39,6 +42,9 @@ main{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto m
 .b .tap{padding-bottom:var(--b)}
 .tap:active{background:#ffffff1f}
 .num{font-size:min(62cqh,58cqw);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+
+/* iOS draws a white clock and battery here, so keep it dark behind any color. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background:var(--bar);z-index:2;pointer-events:none}
 
 .bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 16px}
 .bar button{height:48px;padding:0 18px;border-radius:12px;background:#ffffff1f}
@@ -52,6 +58,8 @@ dialog p{margin:0 0 20px;font-size:20px;color:#444;font-variant-numeric:tabular-
 dialog>button{display:block;width:100%;height:54px;margin-top:10px;border-radius:14px;background:#e8eaee}
 dialog>button.main{background:#111;color:#fff}
 dialog :focus-visible{outline:3px solid #1549c4;outline-offset:2px}
+#swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 18px}
+#swatches button{height:60px;padding:0;border-radius:14px;background:var(--c);color:var(--ink);font-size:26px;box-shadow:inset 0 0 0 1px #0003}
 fieldset{border:0;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 legend{padding:0;margin-bottom:8px;text-align:left}
 fieldset button{height:50px;border-radius:12px;background:#e8eaee;font-size:20px}
@@ -71,6 +79,7 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
 <main>
   <section class="side a">
     <div class="top">
+      <button class="color" id="color0"></button>
       <input id="name0" aria-label="Name of player 1" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done">
       <div class="sets">Sets <b id="sets0">0</b></div>
     </div>
@@ -83,6 +92,7 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
   </div>
   <section class="side b">
     <div class="top">
+      <button class="color" id="color1"></button>
       <input id="name1" aria-label="Name of player 2" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done">
       <div class="sets">Sets <b id="sets1">0</b></div>
     </div>
@@ -95,6 +105,12 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
   <p id="overScore"></p>
   <button class="main" id="next"></button>
   <button id="overUndo">Undo last point</button>
+</dialog>
+
+<dialog id="colors" aria-labelledby="colorsTitle">
+  <h2 id="colorsTitle"></h2>
+  <div id="swatches"></div>
+  <button id="colorsCancel">Cancel</button>
 </dialog>
 
 <dialog id="settings" aria-label="Menu">
@@ -111,10 +127,13 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
 const KEY='badminton-score-v1';
 const CAP={11:15,15:21,21:30};           // at the cap, a one-point lead is enough
 const DEFAULT_NAMES=['Player 1','Player 2'];
+// name: [background, text]
+const COLORS={Blue:['#1549c4','#fff'],Red:['#c4253a','#fff'],Green:['#0f7a43','#fff'],Yellow:['#ffd21f','#111'],
+  Orange:['#f58220','#111'],Purple:['#7435b8','#fff'],Pink:['#f58ab8','#111'],White:['#f4f5f7','#111']};
 const $=id=>document.getElementById(id);
 
 // score: current set. sets: finished sets as [a,b]. past: earlier {score,sets}, for undo.
-let s={names:[...DEFAULT_NAMES],score:[0,0],sets:[],target:21,bestOf:3,past:[]};
+let s={names:[...DEFAULT_NAMES],colors:['Blue','Red'],score:[0,0],sets:[],target:21,bestOf:3,past:[]};
 try{s={...s,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
@@ -143,9 +162,25 @@ function status(){
   if(winner>=0)won[winner]++;
   return{winner,won,matchOver:winner>=0&&won[winner]>s.bestOf/2};
 }
+function paint(el,color){
+  const [c,ink]=COLORS[color];
+  el.style.setProperty('--c',c);el.style.setProperty('--ink',ink);
+}
+let picking=0;
+function pickColor(i){
+  picking=i;
+  $('colorsTitle').textContent=`Color for ${name(i)}`;
+  for(const b of $('swatches').children){
+    const on=b.value===s.colors[i];
+    b.textContent=on?'✓':'';b.setAttribute('aria-pressed',on);
+  }
+  $('colors').showModal();
+}
 function render(){
   const{winner,won,matchOver}=status();
   for(const i of [0,1]){
+    paint($('tap'+i).parentElement,s.colors[i]);
+    $('color'+i).setAttribute('aria-label',`Change color for ${name(i)}`);
     $('num'+i).textContent=s.score[i];
     $('sets'+i).textContent=won[i];
     if(document.activeElement!==$('name'+i))$('name'+i).value=s.names[i];
@@ -171,6 +206,7 @@ for(const i of [0,1]){
     const score=[...s.score];score[i]++;
     change({score});
   };
+  $('color'+i).onclick=()=>pickColor(i);
   const f=$('name'+i);
   f.onfocus=()=>f.select();
   f.oninput=()=>{s.names[i]=f.value;save()};
@@ -186,6 +222,19 @@ addEventListener('pointerdown',e=>{
 },true);
 addEventListener('click',e=>{if(swallow&&e.detail){swallow=false;e.stopPropagation();e.preventDefault()}},true);
 
+for(const c in COLORS){
+  const b=document.createElement('button');
+  b.value=c;b.setAttribute('aria-label',c);paint(b,c);
+  b.onclick=()=>{
+    // Taking the other player's color swaps the two, so they never match.
+    const other=1-picking;
+    if(s.colors[other]===c)s.colors[other]=s.colors[picking];
+    s.colors[picking]=c;
+    $('colors').close();render();
+  };
+  $('swatches').append(b);
+}
+$('colorsCancel').onclick=()=>$('colors').close();
 $('undo').onclick=$('overUndo').onclick=undo;
 $('over').oncancel=e=>e.preventDefault();
 $('next').onclick=()=>status().matchOver?newMatch():change({score:[0,0],sets:[...s.sets,s.score]});
@@ -207,7 +256,12 @@ document.addEventListener('visibilitychange',awake);
 addEventListener('click',awake);
 awake();
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  // When an update arrives, reload once to show it. The match is already saved.
+  if(navigator.serviceWorker.controller)
+    navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});
+  navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+}
 }
 </script>
 </body>
