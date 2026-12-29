@@ -23,7 +23,8 @@ button,input{font:inherit;color:inherit;touch-action:manipulation}
 button{border:0;cursor:pointer}
 :focus-visible{outline:3px solid #fff;outline-offset:-3px}
 
-main{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+/* Not fixed: Safari tints its own bars from fixed elements, and keeps the old tint after a color change. */
+main{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
 .side{position:relative;background:var(--c);color:var(--ink);display:flex;flex-direction:column;padding:12px 16px;container-type:size}
 .side.a{padding-top:calc(12px + var(--t))}
 .side.b{padding-bottom:calc(12px + var(--b))}
@@ -41,7 +42,16 @@ main{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto m
 .a .tap{padding-top:calc(60px + var(--t))}
 .b .tap{padding-bottom:var(--b)}
 .tap:active{background:#ffffff1f}
-.num{font-size:min(62cqh,58cqw);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.num{font-size:min(62cqh,48cqw);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+
+/* Tall, so a hurried thumb does not miss it and add a point instead. */
+.down{position:absolute;right:12px;top:60px;bottom:0;margin:auto 0;width:58px;height:88px;padding:0;border-radius:16px;
+  background:#0003;display:grid;place-items:center}
+.a .down{top:calc(60px + var(--t))}
+.b .down{bottom:var(--b)}
+.down:active{background:#0006}
+.down:disabled{opacity:.35}
+.down svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
 /* iOS draws a white clock and battery here, so keep it dark behind any color. */
 body::before{content:"";position:fixed;inset:0 0 auto;height:var(--t);background:var(--bar);z-index:2;pointer-events:none}
@@ -70,6 +80,8 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
   .side.a{grid-area:1/1;padding:calc(12px + var(--t)) 16px 12px calc(16px + var(--l))}
   .side.b{grid-area:1/2;padding:calc(12px + var(--t)) calc(16px + var(--r)) 12px 16px}
   .side .tap{padding:calc(60px + var(--t)) 0 0}
+  .side .down{top:calc(60px + var(--t));bottom:0}
+  .b .down{right:calc(12px + var(--r))}
   .bar{grid-area:2/1/3/3;padding:8px calc(16px + var(--r)) calc(8px + var(--b)) calc(16px + var(--l))}
   .bar button{height:44px}
 }
@@ -84,6 +96,7 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
       <div class="sets">Sets <b id="sets0">0</b></div>
     </div>
     <button class="tap" id="tap0"><span class="num" id="num0">0</span></button>
+    <button class="down" id="down0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button>
   </section>
   <div class="bar">
     <button id="undo">Undo</button>
@@ -97,6 +110,7 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
       <div class="sets">Sets <b id="sets1">0</b></div>
     </div>
     <button class="tap" id="tap1"><span class="num" id="num1">0</span></button>
+    <button class="down" id="down1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button>
   </section>
 </main>
 
@@ -104,7 +118,7 @@ fieldset button[aria-pressed=true]{background:#1549c4;color:#fff}
   <h2 id="overTitle"></h2>
   <p id="overScore"></p>
   <button class="main" id="next"></button>
-  <button id="overUndo">Undo last point</button>
+  <button id="overUndo">Undo</button>
 </dialog>
 
 <dialog id="colors" aria-labelledby="colorsTitle">
@@ -183,6 +197,8 @@ function render(){
     $('color'+i).setAttribute('aria-label',`Change color for ${name(i)}`);
     $('num'+i).textContent=s.score[i];
     $('sets'+i).textContent=won[i];
+    $('down'+i).disabled=!s.score[i];
+    $('down'+i).setAttribute('aria-label',`Take a point off ${name(i)}`);
     if(document.activeElement!==$('name'+i))$('name'+i).value=s.names[i];
     $('tap'+i).setAttribute('aria-label',`${name(i)}: ${s.score[i]}. Tap to add a point`);
   }
@@ -201,11 +217,13 @@ function render(){
 const newMatch=()=>change({score:[0,0],sets:[]});
 
 for(const i of [0,1]){
-  $('tap'+i).onclick=()=>{
-    if(setWinner(s.score)>=0)return;
-    const score=[...s.score];score[i]++;
+  const add=n=>{
+    if(setWinner(s.score)>=0||s.score[i]+n<0)return;
+    const score=[...s.score];score[i]+=n;
     change({score});
   };
+  $('tap'+i).onclick=()=>add(1);
+  $('down'+i).onclick=()=>add(-1);
   $('color'+i).onclick=()=>pickColor(i);
   const f=$('name'+i);
   f.onfocus=()=>f.select();
